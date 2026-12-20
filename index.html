@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Streamer Life — Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0f0f13;
+      --card: #1a1a24;
+      --card2: #222233;
+      --accent: #9146ff;
+      --accent2: #772ce8;
+      --green: #00e676;
+      --red: #ff5252;
+      --yellow: #ffd740;
+      --text: #f0f0f5;
+      --muted: #8a8a9a;
+      --border: #2a2a3a;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 80px;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      padding: 16px 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .logo {
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo span {
+      background: var(--accent);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .level-badge {
+      background: var(--card2);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--green);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Energy bar */
+    .energy-bar {
+      margin-top: 12px;
+      background: var(--card);
+      border-radius: 10px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+    }
+
+    .energy-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 6px;
+      color: var(--muted);
+    }
+
+    .energy-track {
+      height: 8px;
+      background: #2a2a3a;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .energy-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #00e676, #00c853);
+      border-radius: 4px;
+      transition: width 0.3s ease;
+    }
+
+    /* Main content */
+    .content {
+      padding: 16px;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Stream panel */
+    .stream-panel {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stream-panel.live {
+      border-color: var(--red);
+      box-shadow: 0 0 20px rgba(255, 82, 82, 0.15);
+    }
+
+    .live-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: var(--red);
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      display: none;
+      animation: pulse 1.5s infinite;
+    }
+
+    .stream-panel.live .live-badge {
+      display: block;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    .stream-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .stream-subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .viewers-display {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .viewers-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .chat-box {
+      background: var(--bg);
+      border-radius: 10px;
+      height: 90px;
+      overflow-y: auto;
+      padding: 8px 10px;
+      margin-bottom: 16px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .chat-msg {
+      margin-bottom: 4px;
+      line-height: 1.3;
+    }
+
+    .chat-msg .user {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .chat-msg.donate .user {
+      color: var(--yellow);
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: white;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-danger {
+      background: var(--red);
+      color: white;
+    }
+
+    .btn-secondary {
+      background: var(--card2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    /* Categories */
+    .categories {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .cat-btn {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 13px;
+    }
+
+    .cat-btn.selected {
+      border-color: var(--accent);
+      background: rgba(145, 70, 255, 0.15);
+    }
+
+    .cat-btn .icon {
+      font-size: 22px;
+      margin-bottom: 4px;
+    }
+
+    /* Shop */
+    .shop-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .shop-item {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .shop-icon {
+      width: 48px;
+      height: 48px;
+      background: var(--card2);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+
+    .shop-info {
+      flex: 1;
+    }
+
+    .shop-name {
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .shop-desc {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .shop-level {
+      font-size: 11px;
+      color: var(--accent);
+      margin-top: 2px;
+    }
+
+    .shop-price {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--green);
+      white-space: nowrap;
+    }
+
+    .shop-buy {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    .shop-buy:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Tabs */
+    .tabs {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      z-index: 100;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .tab {
+      flex: 1;
+      padding: 12px 0 10px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .tab.active {
+      color: var(--accent);
+    }
+
+    .tab .icon {
+      font-size: 20px;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: var(--card2);
+      color: white;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 200;
+      opacity: 0;
+      transition: all 0.3s;
+      border: 1px solid var(--border);
+      pointer-events: none;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast.success { border-color: var(--green); }
+    .toast.money { border-color: var(--yellow); color: var(--yellow); }
+    .toast.error { border-color: var(--red); }
+
+    /* Rest / Sleep */
+    .rest-btn {
+      margin-top: 10px;
+    }
+
+    /* Achievement / Level up */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 300;
+      padding: 20px;
+    }
+
+    .overlay.show {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 28px 24px;
+      text-align: center;
+      max-width: 320px;
+      width: 100%;
+      border: 1px solid var(--border);
+    }
+
+    .modal h2 {
+      font-size: 22px;
+      margin-bottom: 8px;
+    }
+
+    .modal p {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    /* Progress bars in shop */
+    .progress-mini {
+      height: 4px;
+      background: #2a2a3a;
+      border-radius: 2px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+
+    .progress-mini-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    /* Stats page */
+    .big-stat {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .big-stat-label {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .big-stat-value {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    /* Onboarding */
+    #onboarding {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px;
+      text-align: center;
+    }
+
+    #onboarding h1 {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+
+    #onboarding p {
+      color: var(--muted);
+      margin-bottom: 30px;
+      line-height: 1.5;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- Onboarding -->
+  <div id="onboarding">
+    <div style="font-size: 64px; margin-bottom: 16px;">🎥</div>
+    <h1>Streamer Life</h1>
+    <p>Стань легендой стриминга!<br>Начни с нуля, прокачай сетап и набери миллионы подписчиков.</p>
+    <button class="btn btn-primary" onclick="startGame()" style="max-width: 260px;">Начать карьеру</button>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-top">
+      <div class="logo"><span>▶</span> Streamer Life</div>
+      <div class="level-badge">Ур. <span id="level">1</span></div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-value" id="followers">0</div>
+        <div class="stat-label">Подписчики</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="money">$0</div>
+        <div class="stat-label">Деньги</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="totalViews">0</div>
+        <div class="stat-label">Просмотры</div>
+      </div>
+    </div>
+    <div class="energy-bar">
+      <div class="energy-header">
+        <span>⚡ Энергия</span>
+        <span id="energyText">100/100</span>
+      </div>
+      <div class="energy-track">
+        <div class="energy-fill" id="energyFill" style="width: 100%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+    <!-- STREAM SCREEN -->
+    <div class="screen active" id="screen-stream">
+      <div class="stream-panel" id="streamPanel">
+        <div class="live-badge">● LIVE</div>
+        <div class="stream-title" id="streamTitle">Готов к стриму</div>
+        <div class="stream-subtitle" id="streamSub">Выбери категорию и жми «Начать стрим»</div>
+        <div class="viewers-display" id="currentViewers">0</div>
+        <div class="viewers-label">зрителей сейчас</div>
+        <div class="chat-box" id="chatBox">
+          <div class="chat-msg"><span class="user">Система:</span> Добро пожаловать в чат!</div>
+        </div>
+        <button class="btn btn-primary" id="streamBtn" onclick="toggleStream()">Начать стрим</button>
+      </div>
+
+      <div class="section-title">Категория стрима</div>
+      <div class="categories" id="categories">
+        <div class="cat-btn selected" data-cat="gaming" onclick="selectCat(this)">
+          <div class="icon">🎮</div>
+          Игры
+        </div>
+        <div class="cat-btn" data-cat="chat" onclick="selectCat(this)">
+          <div class="icon">💬</div>
+          Общение
+        </div>
+        <div class="cat-btn" data-cat="irl" onclick="selectCat(this)">
+          <div class="icon">🌍</div>
+          IRL
+        </div>
+        <div class="cat-btn" data-cat="creative" onclick="selectCat(this)">
+          <div class="icon">🎨</div>
+          Креатив
+        </div>
+      </div>
+
+      <button class="btn btn-secondary rest-btn" onclick="rest()">😴 Отдохнуть (+40 энергии)</button>
+    </div>
+
+    <!-- SHOP SCREEN -->
+    <div class="screen" id="screen-shop">
+      <div class="section-title">Улучшения</div>
+      <div class="shop-grid" id="shopGrid"></div>
+    </div>
+
+    <!-- STATS SCREEN -->
+    <div class="screen" id="screen-stats">
+      <div class="section-title">Статистика</div>
+      <div class="big-stat">
+        <div class="big-stat-label">Всего стримов</div>
+        <div class="big-stat-value" id="statStreams">0</div>
+      </div>
+      <div class="big-stat">
+        <div class="big-stat-label">Макс. зрителей</div>
+        <div class="big-stat-value" id="statMaxViewers">0</div>
+      </div>
+      <div class="big-stat">
+        <div class="big-stat-label">Всего донатов</div>
+        <div class="big-stat-value" id="statDonations">$0</div>
+      </div>
+      <div class="big-stat">
+        <div class="big-stat-label">Время в эфире</div>
+        <div class="big-stat-value" id="statHours">0 ч</div>
+      </div>
+      <div class="big-stat">
+        <div class="big-stat-label">Репутация</div>
+        <div class="big-stat-value" id="statRep">Новичок</div>
+      </div>
+      <button class="btn btn-secondary" style="margin-top: 16px;" onclick="resetGame()">Сбросить прогресс</button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" data-screen="stream" onclick="switchTab(this)">
+      <span class="icon">📡</span>
+      Стрим
+    </div>
+    <div class="tab" data-screen="shop" onclick="switchTab(this)">
+      <span class="icon">🛒</span>
+      Магазин
+    </div>
+    <div class="tab" data-screen="stats" onclick="switchTab(this)">
+      <span class="icon">📊</span>
+      Статы
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Level up modal -->
+  <div class="overlay" id="levelModal">
+    <div class="modal">
+      <div style="font-size: 48px; margin-bottom: 12px;">🎉</div>
+      <h2>Новый уровень!</h2>
+      <p id="levelModalText">Ты достиг уровня 2</p>
+      <button class="btn btn-primary" onclick="closeLevelModal()">Круто!</button>
+    </div>
+  </div>
+
+  <script>
+    // ========== TELEGRAM WEBAPP ==========
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor('#0f0f13');
+      tg.setBackgroundColor('#0f0f13');
+      // Theme adapt
+      if (tg.colorScheme === 'light') {
+        // keep dark for streamer vibe
+      }
+    }
+
+    // ========== GAME STATE ==========
+    const defaultState = {
+      followers: 0,
+      money: 50,
+      energy: 100,
+      maxEnergy: 100,
+      level: 1,
+      xp: 0,
+      totalViews: 0,
+      totalStreams: 0,
+      maxViewers: 0,
+      totalDonations: 0,
+      streamMinutes: 0,
+      category: 'gaming',
+      upgrades: {
+        pc: 1,
+        camera: 1,
+        mic: 1,
+        internet: 1,
+        chair: 1
+      },
+      started: false
+    };
+
+    let state = loadState();
+    let isLive = false;
+    let streamInterval = null;
+    let energyInterval = null;
+    let currentViewers = 0;
+    let streamSeconds = 0;
+
+    const CATEGORIES = {
+      gaming: { name: 'Игры', baseViewers: 1.2, donateChance: 0.08 },
+      chat: { name: 'Общение', baseViewers: 1.0, donateChance: 0.15 },
+      irl: { name: 'IRL', baseViewers: 0.9, donateChance: 0.12 },
+      creative: { name: 'Креатив', baseViewers: 1.1, donateChance: 0.10 }
+    };
+
+    const UPGRADES = [
+      {
+        id: 'pc',
+        name: 'Компьютер',
+        icon: '💻',
+        desc: 'Больше FPS = больше зрителей',
+        basePrice: 100,
+        maxLevel: 10,
+        effect: (lvl) => `+${(lvl - 1) * 15}% к зрителям`
+      },
+      {
+        id: 'camera',
+        name: 'Камера',
+        icon: '📷',
+        desc: 'Качество картинки',
+        basePrice: 80,
+        maxLevel: 8,
+        effect: (lvl) => `+${(lvl - 1) * 12}% к удержанию`
+      },
+      {
+        id: 'mic',
+        name: 'Микрофон',
+        icon: '🎤',
+        desc: 'Чистый звук = больше донатов',
+        basePrice: 60,
+        maxLevel: 8,
+        effect: (lvl) => `+${(lvl - 1) * 18}% к донатам`
+      },
+      {
+        id: 'internet',
+        name: 'Интернет',
+        icon: '📶',
+        desc: 'Стабильный стрим',
+        basePrice: 70,
+        maxLevel: 8,
+        effect: (lvl) => `+${(lvl - 1) * 10}% ко всему`
+      },
+      {
+        id: 'chair',
+        name: 'Кресло',
+        icon: '🪑',
+        desc: 'Меньше траты энергии',
+        basePrice: 50,
+        maxLevel: 6,
+        effect: (lvl) => `-${(lvl - 1) * 8}% расход энергии`
+      }
+    ];
+
+    const CHAT_MESSAGES = [
+      'привет!', 'крутой стрим', 'первый!', 'когда розыгрыш?', 'лол',
+      'gg', 'погчемп', 'кек', 'норм', 'вайб', 'подписался!',
+      'скилл', 'топ', 'респект', 'ха-ха', 'опять?', 'когда клип?',
+      'дон на 50', 'лучший', 'жёстко', 'имба', 'снова ты',
+      'анубис?', 'что за игра?', 'музыка топ', 'микрофон огонь'
+    ];
+
+    const DONATE_MESSAGES = [
+      'держи братан!', 'на развитие!', 'ты лучший!', 'за вайб',
+      'на дошик', 'поддерживаю!', 'вперёд к топу!'
+    ];
+
+    // ========== INIT ==========
+    function startGame() {
+      state.started = true;
+      saveState();
+      document.getElementById('onboarding').classList.add('hidden');
+      updateUI();
+      startEnergyRegen();
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('streamerLife_v1');
+        if (raw) return { ...defaultState, ...JSON.parse(raw) };
+      } catch (e) {}
+      return { ...defaultState };
+    }
+
+    function saveState() {
+      localStorage.setItem('streamerLife_v1', JSON.stringify(state));
+    }
+
+    if (state.started) {
+      document.getElementById('onboarding').classList.add('hidden');
+      updateUI();
+      startEnergyRegen();
+    }
+
+    // ========== UI ==========
+    function updateUI() {
+      document.getElementById('followers').textContent = formatNum(state.followers);
+      document.getElementById('money').textContent = '$' + formatNum(Math.floor(state.money));
+      document.getElementById('totalViews').textContent = formatNum(state.totalViews);
+      document.getElementById('level').textContent = state.level;
+      document.getElementById('energyText').textContent = Math.floor(state.energy) + '/' + state.maxEnergy;
+      document.getElementById('energyFill').style.width = (state.energy / state.maxEnergy * 100) + '%';
+
+      document.getElementById('statStreams').textContent = state.totalStreams;
+      document.getElementById('statMaxViewers').textContent = formatNum(state.maxViewers);
+      document.getElementById('statDonations').textContent = '$' + formatNum(Math.floor(state.totalDonations));
+      document.getElementById('statHours').textContent = Math.floor(state.streamMinutes / 60) + ' ч';
+      document.getElementById('statRep').textContent = getReputation();
+
+      renderShop();
+    }
+
+    function formatNum(n) {
+      if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
+      if (n >= 1_000) return (n / 1_000).toFixed(1) + 'K';
+      return Math.floor(n).toString();
+    }
+
+    function getReputation() {
+      if (state.followers >= 1000000) return 'Легенда 👑';
+      if (state.followers >= 100000) return 'Звезда ⭐';
+      if (state.followers >= 10000) return 'Популярный';
+      if (state.followers >= 1000) return 'Известный';
+      if (state.followers >= 100) return 'Растущий';
+      return 'Новичок';
+    }
+
+    function showToast(msg, type = '') {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast show ' + type;
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    // ========== TABS ==========
+    function switchTab(el) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('screen-' + el.dataset.screen).classList.add('active');
+    }
+
+    // ========== CATEGORY ==========
+    function selectCat(el) {
+      if (isLive) return;
+      document.querySelectorAll('.cat-btn').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      state.category = el.dataset.cat;
+      saveState();
+    }
+
+    // ========== STREAM ==========
+    function toggleStream() {
+      if (isLive) {
+        endStream();
+      } else {
+        startStream();
+      }
+    }
+
+    function startStream() {
+      if (state.energy < 15) {
+        showToast('Недостаточно энергии! Отдохни.', 'error');
+        return;
+      }
+      isLive = true;
+      streamSeconds = 0;
+      currentViewers = Math.max(1, Math.floor(getBaseViewers() * (0.3 + Math.random() * 0.4)));
+      
+      const panel = document.getElementById('streamPanel');
+      panel.classList.add('live');
+      document.getElementById('streamBtn').textContent = 'Завершить стрим';
+      document.getElementById('streamBtn').classList.remove('btn-primary');
+      document.getElementById('streamBtn').classList.add('btn-danger');
+      document.getElementById('streamTitle').textContent = CATEGORIES[state.category].name + ' стрим';
+      document.getElementById('streamSub').textContent = 'В эфире...';
+      document.getElementById('currentViewers').textContent = currentViewers;
+      document.getElementById('chatBox').innerHTML = '<div class="chat-msg"><span class="user">Система:</span> Стрим начался! Удачи 🚀</div>';
+
+      streamInterval = setInterval(streamTick, 1000);
+    }
+
+    function streamTick() {
+      streamSeconds++;
+      state.streamMinutes += 1/60;
+
+      // Viewers growth
+      const growth = getViewerGrowth();
+      currentViewers = Math.max(1, Math.floor(currentViewers + growth));
+      if (currentViewers > state.maxViewers) state.maxViewers = currentViewers;
+      document.getElementById('currentViewers').textContent = formatNum(currentViewers);
+
+      // Energy drain
+      const drain = 0.8 * (1 - (state.upgrades.chair - 1) * 0.08);
+      state.energy = Math.max(0, state.energy - drain);
+      document.getElementById('energyText').textContent = Math.floor(state.energy) + '/' + state.maxEnergy;
+      document.getElementById('energyFill').style.width = (state.energy / state.maxEnergy * 100) + '%';
+
+      if (state.energy <= 0) {
+        showToast('Энергия закончилась! Стрим завершён.', 'error');
+        endStream();
+        return;
+      }
+
+      // Chat messages
+      if (Math.random() < 0.35) {
+        addChatMsg(false);
+      }
+
+      // Donations
+      const donateChance = CATEGORIES[state.category].donateChance * (1 + (state.upgrades.mic - 1) * 0.18);
+      if (Math.random() < donateChance && currentViewers > 5) {
+        const amount = Math.floor(5 + Math.random() * 40 * (1 + (state.upgrades.mic - 1) * 0.1) * (state.level * 0.3));
+        state.money += amount;
+        state.totalDonations += amount;
+        addChatMsg(true, amount);
+        showToast('💰 Донат $' + amount + '!', 'money');
+        document.getElementById('money').textContent = '$' + formatNum(Math.floor(state.money));
+      }
+
+      // Followers
+      const followChance = 0.04 + (currentViewers / 5000) + (state.upgrades.camera - 1) * 0.01;
+      if (Math.random() < followChance) {
+        const gained = Math.max(1, Math.floor(currentViewers * 0.002 * (1 + Math.random())));
+        state.followers += gained;
+        document.getElementById('followers').textContent = formatNum(state.followers);
+      }
+
+      // Views
+      state.totalViews += currentViewers;
+      document.getElementById('totalViews').textContent = formatNum(state.totalViews);
+
+      // XP
+      state.xp += 0.5 + currentViewers * 0.01;
+      checkLevelUp();
+
+      saveState();
+    }
+
+    function getBaseViewers() {
+      const cat = CATEGORIES[state.category];
+      const pcBonus = 1 + (state.upgrades.pc - 1) * 0.15;
+      const camBonus = 1 + (state.upgrades.camera - 1) * 0.08;
+      const netBonus = 1 + (state.upgrades.internet - 1) * 0.10;
+      const levelBonus = 1 + (state.level - 1) * 0.12;
+      const followBonus = 1 + Math.log10(Math.max(1, state.followers) + 1) * 0.4;
+      return 3 * cat.baseViewers * pcBonus * camBonus * netBonus * levelBonus * followBonus;
+    }
+
+    function getViewerGrowth() {
+      const base = getBaseViewers() * 0.15;
+      const variance = (Math.random() - 0.4) * base * 1.5;
+      return base + variance;
+    }
+
+    function addChatMsg(isDonate, amount = 0) {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = 'chat-msg' + (isDonate ? ' donate' : '');
+      const names = ['xXDark', 'KittyUwU', 'ProGamer', 'MemeLord', 'StreamFan', 'NightOwl', 'PizzaBoy', 'Luna', 'Cyber', 'Anon'];
+      const name = names[Math.floor(Math.random() * names.length)] + Math.floor(Math.random() * 99);
+      if (isDonate) {
+        const msg = DONATE_MESSAGES[Math.floor(Math.random() * DONATE_MESSAGES.length)];
+        div.innerHTML = `<span class="user">${name}</span> задонатил $${amount}: ${msg}`;
+      } else {
+        const msg = CHAT_MESSAGES[Math.floor(Math.random() * CHAT_MESSAGES.length)];
+        div.innerHTML = `<span class="user">${name}:</span> ${msg}`;
+      }
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      // keep last 20
+      while (box.children.length > 20) box.removeChild(box.firstChild);
+    }
+
+    function endStream() {
+      isLive = false;
+      clearInterval(streamInterval);
+      state.totalStreams++;
+      
+      // Final rewards
+      const bonus = Math.floor(currentViewers * 0.05 * (1 + state.level * 0.1));
+      state.money += bonus;
+      state.xp += 10 + currentViewers * 0.05;
+
+      const panel = document.getElementById('streamPanel');
+      panel.classList.remove('live');
+      document.getElementById('streamBtn').textContent = 'Начать стрим';
+      document.getElementById('streamBtn').classList.add('btn-primary');
+      document.getElementById('streamBtn').classList.remove('btn-danger');
+      document.getElementById('streamTitle').textContent = 'Стрим завершён';
+      document.getElementById('streamSub').textContent = `+$${bonus} бонус · ${streamSeconds} сек в эфире`;
+      
+      showToast(`Стрим окончен! +$${bonus}`, 'success');
+      checkLevelUp();
+      updateUI();
+      saveState();
+    }
+
+    // ========== ENERGY ==========
+    function startEnergyRegen() {
+      if (energyInterval) clearInterval(energyInterval);
+      energyInterval = setInterval(() => {
+        if (!isLive && state.energy < state.maxEnergy) {
+          state.energy = Math.min(state.maxEnergy, state.energy + 0.4);
+          document.getElementById('energyText').textContent = Math.floor(state.energy) + '/' + state.maxEnergy;
+          document.getElementById('energyFill').style.width = (state.energy / state.maxEnergy * 100) + '%';
+          saveState();
+        }
+      }, 2000);
+    }
+
+    function rest() {
+      if (isLive) {
+        showToast('Нельзя отдыхать во время стрима!', 'error');
+        return;
+      }
+      if (state.energy >= state.maxEnergy) {
+        showToast('Энергия полная!', 'error');
+        return;
+      }
+      state.energy = Math.min(state.maxEnergy, state.energy + 40);
+      showToast('Отдохнул! +40 энергии', 'success');
+      updateUI();
+      saveState();
+    }
+
+    // ========== LEVEL ==========
+    function checkLevelUp() {
+      const needed = state.level * 50;
+      if (state.xp >= needed) {
+        state.xp -= needed;
+        state.level++;
+        state.maxEnergy = 100 + (state.level - 1) * 5;
+        state.energy = state.maxEnergy;
+        document.getElementById('levelModalText').textContent = `Ты достиг уровня ${state.level}! Энергия увеличена.`;
+        document.getElementById('levelModal').classList.add('show');
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        saveState();
+        updateUI();
+      }
+    }
+
+    function closeLevelModal() {
+      document.getElementById('levelModal').classList.remove('show');
+    }
+
+    // ========== SHOP ==========
+    function renderShop() {
+      const grid = document.getElementById('shopGrid');
+      grid.innerHTML = '';
+      UPGRADES.forEach(up => {
+        const lvl = state.upgrades[up.id];
+        const price = Math.floor(up.basePrice * Math.pow(1.55, lvl - 1));
+        const maxed = lvl >= up.maxLevel;
+        const canBuy = !maxed && state.money >= price;
+
+        const div = document.createElement('div');
+        div.className = 'shop-item';
+        div.innerHTML = `
+          <div class="shop-icon">${up.icon}</div>
+          <div class="shop-info">
+            <div class="shop-name">${up.name}</div>
+            <div class="shop-desc">${up.desc}</div>
+            <div class="shop-level">Ур. ${lvl}/${up.maxLevel} · ${up.effect(lvl)}</div>
+            <div class="progress-mini"><div class="progress-mini-fill" style="width:${(lvl/up.maxLevel)*100}%"></div></div>
+            ${maxed 
+              ? '<div class="shop-price" style="color:var(--muted);margin-top:6px">Макс. уровень</div>'
+              : `<button class="shop-buy" ${canBuy ? '' : 'disabled'} onclick="buyUpgrade('${up.id}')">Купить $${formatNum(price)}</button>`
+            }
+          </div>
+        `;
+        grid.appendChild(div);
+      });
+    }
+
+    function buyUpgrade(id) {
+      const up = UPGRADES.find(u => u.id === id);
+      const lvl = state.upgrades[id];
+      if (lvl >= up.maxLevel) return;
+      const price = Math.floor(up.basePrice * Math.pow(1.55, lvl - 1));
+      if (state.money < price) {
+        showToast('Недостаточно денег!', 'error');
+        return;
+      }
+      state.money -= price;
+      state.upgrades[id]++;
+      showToast(`${up.name} улучшен до ур. ${state.upgrades[id]}!`, 'success');
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+      updateUI();
+      saveState();
+    }
+
+    // ========== RESET ==========
+    function resetGame() {
+      if (confirm('Точно сбросить весь прогресс?')) {
+        localStorage.removeItem('streamerLife_v1');
+        location.reload();
+      }
+    }
+
+    // Initial render
+    updateUI();
+  </script>
+</body>
+</html>
